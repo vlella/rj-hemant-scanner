@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RJ Hemant — Door Check-In</title>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+  :root{--stage:#160a24;--chili:#C4122B;--ok:#2FBF71;--bad:#FF4D4D;--muted:#b69fc9;}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,Arial,sans-serif;background:var(--stage);color:#fff;text-align:center}
+  header{background:linear-gradient(135deg,#C4122B,#7a0c1c);padding:16px;font-weight:bold;font-size:18px}
+  #reader{width:100%;max-width:420px;margin:10px auto;border-radius:12px;overflow:hidden;background:#000}
+  .btn{background:var(--chili);color:#fff;border:none;border-radius:10px;padding:14px 24px;font-size:16px;font-weight:bold;margin:10px;cursor:pointer}
+  .btn.grey{background:#3a2450}
+  #result{margin:14px auto;max-width:420px;border-radius:14px;padding:22px;display:none;font-size:16px}
+  #result.ok{display:block;background:#12351f;border:2px solid var(--ok)}
+  #result.used,#result.invalid{display:block;background:#3a1414;border:2px solid var(--bad)}
+  #result .big{font-size:26px;font-weight:bold;margin-bottom:8px}
+  .ok .big{color:#8ff0bd}.used .big,.invalid .big{color:#ff9a9a}
+  #manual{margin:16px auto;max-width:420px}
+  #manual input{padding:12px;border-radius:8px;border:1px solid #555;background:#1f0f30;color:#fff;font-size:16px;width:55%;text-transform:uppercase}
+  .hint{color:var(--muted);font-size:12px;margin:8px}
+  .cfg{color:#ff9a9a;font-size:13px;margin:14px;padding:10px}
+</style>
+</head>
+<body>
+<header>🎫 Door Check-In</header>
+
+<div id="cfgwarn" class="cfg"></div>
+<div id="result"></div>
+
+<button class="btn" id="startBtn" onclick="startScan()">Start scanning</button>
+<button class="btn grey" id="stopBtn" onclick="stopScan()" style="display:none">Pause</button>
+<div id="reader"></div>
+
+<div id="manual">
+  <div class="hint">Camera trouble? Type the code under the QR:</div>
+  <input id="code" placeholder="RJH-1002" autocapitalize="characters">
+  <button class="btn" onclick="manual()">Check</button>
+</div>
+<div class="hint">Green = let them in. Red = stop, get an organizer.</div>
+
+<script>
+  /* ====== PASTE YOUR APPS SCRIPT WEB APP URL BELOW (the .../exec link) ====== */
+  var EXEC_URL = "https://script.google.com/macros/s/AKfycbxDdbJ0CIwSaWG80nPBm0l4Js0W0weemHM_M15dLh3usXtX48ipLk-QVtzK-bptHxF0/exec";
+  /* ========================================================================= */
+
+  var qr, busy = false, lastCode = "", lastAt = 0;
+
+  if (EXEC_URL.indexOf("PASTE_") === 0) {
+    document.getElementById("cfgwarn").textContent =
+      "⚠ Setup needed: open this file and paste your Apps Script /exec URL into EXEC_URL.";
+  }
+
+  function show(res){
+    var el = document.getElementById("result");
+    el.className = res.status;
+    var icon = res.status === "ok" ? "✅ " : res.status === "used" ? "🚫 " : "❌ ";
+    el.innerHTML = "<div class='big'>" + icon + res.title + "</div>" + res.detail;
+    if (navigator.vibrate) navigator.vibrate(res.status === "ok" ? 120 : [80,60,80]);
+  }
+
+  // Call the Apps Script check-in API via JSONP (works cross-origin).
+  function checkCode(code){
+    code = String(code || "").trim().toUpperCase();
+    if (!code) return;
+    if (EXEC_URL.indexOf("PASTE_") === 0){ show({status:"invalid",title:"Not set up",detail:"EXEC_URL is missing."}); return; }
+    var now = Date.now();
+    if (code === lastCode && (now - lastAt) < 3000) return; // ignore rapid repeats of same QR
+    lastCode = code; lastAt = now;
+    if (busy) return; busy = true;
+
+    var cb = "cb_" + now;
+    var s = document.createElement("script");
+    var timer = setTimeout(function(){
+      cleanup(); show({status:"invalid",title:"No response",detail:"Check-in server did not reply. Try again."});
+    }, 8000);
+    function cleanup(){ try{ delete window[cb]; }catch(e){ window[cb]=undefined; } if (s.parentNode) s.parentNode.removeChild(s); clearTimeout(timer); busy=false; }
+    window[cb] = function(res){ cleanup(); show(res); };
+    s.onerror = function(){ cleanup(); show({status:"invalid",title:"Network error",detail:"Could not reach the check-in server."}); };
+    s.src = EXEC_URL + "?code=" + encodeURIComponent(code) + "&callback=" + cb;
+    document.body.appendChild(s);
+  }
+
+  function startScan(){
+    document.getElementById("result").className = "";
+    document.getElementById("startBtn").style.display = "none";
+    document.getElementById("stopBtn").style.display = "inline-block";
+    try {
+      qr = new Html5Qrcode("reader");
+      qr.start({ facingMode: "environment" }, { fps: 10, qrbox: 240 },
+        function(text){ checkCode(text); },
+        function(){}
+      ).catch(camFail);
+    } catch(e){ camFail(e); }
+  }
+  function camFail(e){
+    document.getElementById("startBtn").style.display = "inline-block";
+    document.getElementById("stopBtn").style.display = "none";
+    var el = document.getElementById("result"); el.className = "invalid";
+    el.innerHTML = "<div class='big'>📷 Camera did not start</div>Reason: " +
+      ((e && e.name) ? e.name : e) +
+      "<br><br>Allow camera for this site and reload. Or use the type-in box below.";
+  }
+  function stopScan(){
+    if (qr) qr.stop().catch(function(){});
+    document.getElementById("startBtn").style.display = "inline-block";
+    document.getElementById("stopBtn").style.display = "none";
+  }
+  function manual(){ checkCode(document.getElementById("code").value); }
+</script>
+</body>
+</html>
