@@ -6,12 +6,12 @@
 <title>RJ Hemant — Door Check-In</title>
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <style>
-  :root{--stage:#160a24;--chili:#C4122B;--ok:#2FBF71;--bad:#FF4D4D;--muted:#b69fc9;}
+  :root{--stage:#0d0a1f;--chili:#7b2ff7;--ok:#2FBF71;--bad:#FF4D4D;--blue:#2E9BFF;--muted:#b69fc9;}
   *{box-sizing:border-box}
   body{margin:0;font-family:-apple-system,Arial,sans-serif;background:var(--stage);color:#fff;text-align:center}
-  header{background:linear-gradient(135deg,#C4122B,#7a0c1c);padding:16px;font-weight:bold;font-size:18px}
+  header{background:linear-gradient(135deg,#5b2be0,#2E9BFF);padding:14px;font-weight:bold;font-size:18px}
   #reader{width:100%;max-width:420px;margin:10px auto;border-radius:12px;overflow:hidden;background:#000}
-  .btn{background:var(--chili);color:#fff;border:none;border-radius:10px;padding:14px 24px;font-size:16px;font-weight:bold;margin:10px;cursor:pointer}
+  .btn{background:linear-gradient(135deg,#7b2ff7,#2E9BFF);color:#fff;border:none;border-radius:10px;padding:14px 24px;font-size:16px;font-weight:bold;margin:10px;cursor:pointer}
   .btn.grey{background:#3a2450}
   #result{margin:14px auto;max-width:420px;border-radius:14px;padding:22px;display:none;font-size:16px}
   #result.ok{display:block;background:#12351f;border:2px solid var(--ok)}
@@ -25,7 +25,7 @@
 </style>
 </head>
 <body>
-<header>🎫 Door Check-In</header>
+<header><img src="https://i.imgur.com/3evWDgZ.jpeg" style="height:30px;vertical-align:middle;border-radius:4px;margin-right:8px">Door Check-In</header>
 
 <div id="cfgwarn" class="cfg"></div>
 <div id="result"></div>
@@ -43,7 +43,7 @@
 
 <script>
   /* ====== PASTE YOUR APPS SCRIPT WEB APP URL BELOW (the .../exec link) ====== */
-  var EXEC_URL = "https://script.google.com/macros/s/AKfycbxDdbJ0CIwSaWG80nPBm0l4Js0W0weemHM_M15dLh3usXtX48ipLk-QVtzK-bptHxF0/exec";
+  var EXEC_URL = "https://script.google.com/macros/s/AKfycbzS5j3H-8Ox8Y_hyVKWeP82XGPBauxS2exhDhtnJ6peyimtm5Vm0emCdoctZ74sWjyq/exec";
   /* ========================================================================= */
 
   var qr, busy = false, lastCode = "", lastAt = 0;
